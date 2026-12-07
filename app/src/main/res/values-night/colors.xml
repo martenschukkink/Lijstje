@@ -1,0 +1,24 @@
+<resources>
+    <color name="brand">#B9A6FF</color>
+    <color name="on_brand">#2A0E7A</color>
+    <color name="brand_container">#3D2C8C</color>
+    <color name="on_brand_container">#E7E0FF</color>
+    <color name="background">#121018</color>
+    <color name="card">#1F1C29</color>
+    <color name="on_card">#ECE8F6</color>
+    <color name="on_card_muted">#A9A3BD</color>
+    <color name="outline">#2E2A3A</color>
+    <color name="inverse_surface">#ECE8F6</color>
+    <color name="on_inverse_surface">#1C1A24</color>
+    <color name="inverse_brand">#4F2BE0</color>
+
+    <color name="check_off_bg">#2A9D63</color>
+    <color name="delete_bg">#C93A4E</color>
+
+    <color name="badge1_bg">#4A1F2B</color> <color name="badge1_fg">#FFB3C4</color>
+    <color name="badge2_bg">#4A3018</color> <color name="badge2_fg">#FFCF99</color>
+    <color name="badge3_bg">#45401A</color> <color name="badge3_fg">#F5E27A</color>
+    <color name="badge4_bg">#1C3F28</color> <color name="badge4_fg">#9EE6B4</color>
+    <color name="badge5_bg">#173A47</color> <color name="badge5_fg">#9EDCF0</color>
+    <color name="badge6_bg">#2E2A5C</color> <color name="badge6_fg">#C8C0FF</color>
+</resources>

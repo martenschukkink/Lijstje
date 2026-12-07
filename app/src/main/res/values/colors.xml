@@ -1,0 +1,29 @@
+<resources>
+    <!-- Basispalet -->
+    <color name="brand">#6D4AFF</color>
+    <color name="on_brand">#FFFFFF</color>
+    <color name="brand_container">#E7E0FF</color>
+    <color name="on_brand_container">#22005D</color>
+    <color name="background">#F4F2FA</color>
+    <color name="card">#FFFFFF</color>
+    <color name="on_card">#1C1A24</color>
+    <color name="on_card_muted">#6B6780</color>
+    <color name="outline">#E2DEEE</color>
+    <!-- Meldingen (snackbar): omgekeerde kleuren -->
+    <color name="inverse_surface">#2B2838</color>
+    <color name="on_inverse_surface">#F3EFFA</color>
+    <color name="inverse_brand">#C9BAFF</color>
+
+    <!-- Veegacties -->
+    <color name="check_off_bg">#2EB872</color>
+    <color name="delete_bg">#F0435A</color>
+    <color name="launcher_bg">#6D4AFF</color>
+
+    <!-- Letterbolletjes: achtergrond / tekst -->
+    <color name="badge1_bg">#FFE0E6</color> <color name="badge1_fg">#B0194A</color>
+    <color name="badge2_bg">#FFEBD1</color> <color name="badge2_fg">#A04F00</color>
+    <color name="badge3_bg">#FFF4C2</color> <color name="badge3_fg">#7A6000</color>
+    <color name="badge4_bg">#D9F5E1</color> <color name="badge4_fg">#1B7A3A</color>
+    <color name="badge5_bg">#D6F1FA</color> <color name="badge5_fg">#0B6A8A</color>
+    <color name="badge6_bg">#E3E0FF</color> <color name="badge6_fg">#4B3BC4</color>
+</resources>

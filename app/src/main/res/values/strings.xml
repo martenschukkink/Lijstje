@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Lijstje</string>
+    <string name="hint">Item toevoegen</string>
+    <string name="add">Toevoegen</string>
+    <string name="drag">Verslepen</string>
+    <string name="undo">Ongedaan maken</string>
+    <string name="checked_off">\"%1$s\" afgevinkt</string>
+    <string name="deleted">\"%1$s\" verwijderd</string>
+    <string name="already_on_list">\"%1$s\" staat al op de lijst</string>
+    <string name="empty">De lijst is leeg.\n\nVeeg naar rechts om af te vinken,\nnaar links om te verwijderen.\nSleep ≡ om te sorteren.\nTik op een item voor de hoeveelheid.</string>
+    <plurals name="count_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="progress_today">%1$d te gaan · %2$d afgevinkt</string>
+    <string name="progress_done">Alles gehaald · %1$d afgevinkt</string>
+    <string name="quantity_placeholder">bijv. 2 of 500 g</string>
+    <string name="save">Opslaan</string>
+    <string name="clear">Wissen</string>
+    <string name="quantity_ask">%1$s — hoeveel?</string>
+    <string name="skip">Overslaan</string>
+</resources>
