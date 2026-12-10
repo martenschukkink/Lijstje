@@ -1,56 +1,56 @@
 # Changelog
 
-Alle noemenswaardige wijzigingen aan Lijstje. De app zit nog in de ontwerpfase: het opslagformaat kan zonder migratie veranderen.
+All notable changes to Lijstje. The app is still in the design phase: the storage format may change without migration.
 
-## 0.3 — Beveiliging en invoerlimieten
+## 0.3 — Security and input limits
 
-### Toegevoegd
-- Maximale lengtes: een item heeft maximaal 100 tekens, een hoeveelheid maximaal 20. De invoervelden laten niet meer toe, en de lijstlogica kapt te lange tekst af zonder een emoji te splitsen.
+### Added
+- Maximum lengths: an item can have at most 100 characters, a quantity at most 20. The input fields don't accept more, and the list logic truncates text that is too long without splitting an emoji.
 
-### Gewijzigd
-- Strengere Firestore-regels (`firestore.rules`). Deze worden gecontroleerd:
-  - het formaat van de deelcode;
-  - dat elk item-id een UUID is;
-  - dat het lijstje bestaat;
-  - per veld het type en de maximale lengte, gelijk aan de maxima in de app.
+### Changed
+- Stricter Firestore rules (`firestore.rules`). These are now checked:
+  - the format of the share code;
+  - that every item id is a UUID;
+  - that the list exists;
+  - the type and maximum length of each field, matching the limits in the app.
 
-  Daardoor kan één te lang item ook niet meer de hele synchronisatie blokkeren.
+  As a result, a single item that is too long can no longer block the whole sync.
 
-## 0.2 — Lijstje delen
+## 0.2 — Sharing a list
 
-### Toegevoegd
-- **Synchroniseren met anderen** via Firebase Firestore:
-  - je deelt een lijstje met een code van 8 tekens (bijv. `ABCD-EFGH`), zonder account (anoniem inloggen);
-  - een deelscherm om een lijstje te starten, mee te doen, de code te versturen of te stoppen met delen;
-  - elk item is een eigen document met een volgorde tussen zijn buren in, zodat gelijktijdige wijzigingen elkaar niet overschrijven.
-- **Eigen release-sleutel:** de release-APK wordt ondertekend met een eigen sleutel in plaats van de debug-sleutel. De gegevens staan in `keystore.properties` en `release.jks`, die niet in git staan.
+### Added
+- **Syncing with others** via Firebase Firestore:
+  - you share a list with an 8-character code (e.g. `ABCD-EFGH`), without an account (anonymous sign-in);
+  - a sharing screen to start a list, join one, send the code or stop sharing;
+  - each item is its own document with a position between its neighbours, so simultaneous changes don't overwrite each other.
+- **Own release key:** the release APK is signed with its own key instead of the debug key. The details are in `keystore.properties` and `release.jks`, which are not in git.
 
-### Gewijzigd
-- Items hebben een UUID als id en een volgorde als kommagetal. Het opslagformaat is daarvoor aangepast, zonder migratie.
+### Changed
+- Items have a UUID as id and a decimal number as position. The storage format was changed for this, without migration.
 
-### Verwijderd
-- De permissie `READ_GSERVICES`, die Firebase toevoegde maar die de app niet gebruikt.
+### Removed
+- The `READ_GSERVICES` permission, which Firebase added but the app doesn't use.
 
-### Opgelost
-- Virusscanners op telefoons (OnePlus, Norton) merkten de app aan als kwaadaardig. Dat kwam door de debug-handtekening en de overbodige permissie. Getest op de OnePlus: de waarschuwing komt daar niet meer.
+### Fixed
+- Virus scanners on phones (OnePlus, Norton) flagged the app as malicious. This was caused by the debug signature and the unneeded permission. Tested on the OnePlus: the warning no longer appears there.
 
-## 0.1 — Eerste versie
+## 0.1 — First version
 
-### Toegevoegd
-- **Lijstje bijhouden:** een nieuw item komt bovenaan te staan, en je sorteert de lijst door items te slepen aan ≡. De volgorde blijft ook bewaard voor afgevinkte items.
-- **Swipen:**
-  - naar rechts vink je een item af (groen ✓);
-  - naar links verwijder je het (rood);
-  - de swipe reageert al na een kwart van de breedte.
-- **Terughalen:** het invoerveld vult afgevinkte items automatisch aan. Kies je er een, dan komt het terug op zijn oude plek.
-- **Hoeveelheden:**
-  - na het toevoegen verschijnt een balkje "… — hoeveel?" met de laatste 3 gebruikte hoeveelheden en een invoerveld;
-  - het balkje is makkelijk over te slaan door gewoon door te typen;
-  - tik op een item om de hoeveelheid aan te passen of te wissen;
-  - bij terughalen is de hoeveelheid van de vorige keer de standaard.
-- **Voortgang van vandaag:** bovenaan staat "X te gaan · Y afgevinkt" met een voortgangsbalk. Alleen items die vandaag zijn afgevinkt tellen mee.
-- **Ongedaan maken:** na afvinken of verwijderen verschijnt 6 seconden een melding om de actie ongedaan te maken, op een vaste plek direct boven het invoerveld.
-- **Uiterlijk:**
-  - items als kaartjes met een gekleurde letterbadge;
-  - een eigen kleurenpalet;
-  - donkere modus.
+### Added
+- **Keeping a list:** a new item is added at the top, and you sort the list by dragging items by ≡. The order is also kept for checked-off items.
+- **Swiping:**
+  - swipe right to check off an item (green ✓);
+  - swipe left to delete it (red);
+  - the swipe responds after a quarter of the width.
+- **Bringing items back:** the input field autocompletes checked-off items. Pick one and it returns to its old place.
+- **Quantities:**
+  - after adding, a bar "… — hoeveel?" ("… — how many?") appears with the last 3 quantities used and an input field;
+  - the bar is easy to skip by just continuing to type;
+  - tap an item to change or clear its quantity;
+  - when an item is brought back, the quantity from last time is the default.
+- **Today's progress:** the top shows "X te gaan · Y afgevinkt" ("X to go · Y checked off") with a progress bar. Only items checked off today are counted.
+- **Undo:** after checking off or deleting, a message to undo the action appears for 6 seconds, in a fixed place directly above the input field.
+- **Appearance:**
+  - items as cards with a coloured letter badge;
+  - a custom colour palette;
+  - dark mode.
