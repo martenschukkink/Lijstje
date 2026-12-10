@@ -5,3 +5,7 @@ local.properties
 *.iml
 .kotlin/
 .github/modernize/
+
+# Ondertekeningssleutel: nooit in git (wel een back-up maken!)
+release.jks
+keystore.properties

@@ -30,7 +30,27 @@ Of via de opdrachtregel, met Android SDK geïnstalleerd en `ANDROID_HOME` ingest
 ./gradlew assembleRelease
 ```
 
-De APK staat dan in `app/build/outputs/apk/release/app-release.apk`. Die is ondertekend met de debug-sleutel, zodat je hem direct op je telefoon kunt zetten.
+De APK staat dan in `app/build/outputs/apk/release/app-release.apk`.
+
+### Ondertekenen
+
+De release-APK wordt ondertekend met een eigen sleutel (`release.jks`), niet met de debug-sleutel: virusscanners op telefoons wantrouwen apps met een debug-handtekening. Gradle leest de sleutel uit `keystore.properties` in de hoofdmap:
+
+```properties
+storeFile=release.jks
+storePassword=...
+keyAlias=lijstje
+keyPassword=...
+```
+
+Beide bestanden staan in `.gitignore` en horen niet in git. **Maak er een back-up van**: zonder deze sleutel kun je geen updates meer over een geïnstalleerde app heen zetten, dan moet je de app eerst verwijderen. Ontbreekt `keystore.properties`, dan valt de build terug op de debug-sleutel.
+
+Een eigen sleutel maken:
+
+```bash
+keytool -genkeypair -keystore release.jks -storetype PKCS12 -alias lijstje \
+  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Lijstje"
+```
 
 Tests voor de lijstlogica:
 
