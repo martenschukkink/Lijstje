@@ -3,16 +3,50 @@ rules_version = '2';
 // Beveiligingsregels voor Lijstje (Firebase Console → Firestore Database → Regels).
 // Toegang gaat via de deelcode: wie (anoniem) is ingelogd én de code kent, kan het lijstje
 // lezen en bewerken. Lijstjes opvragen zonder code ("list" op /lists) is niet toegestaan.
+//
+// De maxima hieronder (100 en 20) moeten gelijk blijven aan Item.MAX_TEXT_LENGTH en
+// Item.MAX_QUANTITY_LENGTH in ItemList.kt. Weigert Firestore één item, dan faalt de hele batch.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Zelfde alfabet als ListSync.newCode(): zonder I, L, O, 0 en 1.
+    function isListCode(code) {
+      return code.matches('^[A-HJKMNP-Z2-9]{8}$');
+    }
+
+    function isUuid(id) {
+      return id.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    }
+
+    function isQuantity(q) {
+      return q is string && q.size() <= 20;
+    }
+
+    function isValidItem(item) {
+      return item.keys().hasOnly(['text', 'order', 'checkedOff', 'quantity', 'recentQuantities', 'checkedOffAt'])
+        && item.text is string && item.text.size() > 0 && item.text.size() <= 100
+        && item.order is number
+        && item.checkedOff is bool
+        && (item.quantity == null || isQuantity(item.quantity))
+        && item.recentQuantities is list && item.recentQuantities.size() <= 3
+        && (item.recentQuantities.size() < 1 || isQuantity(item.recentQuantities[0]))
+        && (item.recentQuantities.size() < 2 || isQuantity(item.recentQuantities[1]))
+        && (item.recentQuantities.size() < 3 || isQuantity(item.recentQuantities[2]))
+        && (item.checkedOffAt == null || item.checkedOffAt is int);
+    }
+
     match /lists/{code} {
-      allow get, create: if request.auth != null;
+      allow get: if request.auth != null && isListCode(code);
+      allow create: if request.auth != null && isListCode(code)
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time;
 
       match /items/{itemId} {
-        allow read, delete: if request.auth != null;
-        allow create, update: if request.auth != null
-          && request.resource.data.text is string
-          && request.resource.data.text.size() <= 200;
+        allow read, delete: if request.auth != null && isListCode(code);
+        // existsAfter: het lijstje en de eerste items worden in één batch aangemaakt.
+        allow create, update: if request.auth != null && isListCode(code) && isUuid(itemId)
+          && existsAfter(/databases/$(database)/documents/lists/$(code))
+          && isValidItem(request.resource.data);
       }
     }
   }

@@ -183,4 +183,31 @@ class ItemListTest {
         val code = ListSync.newCode()
         assertEquals(code, ListSync.normalize(code))
     }
+
+    @Test
+    fun longTextIsClippedToMaximum() {
+        val list = ItemList()
+        list.add("a".repeat(Item.MAX_TEXT_LENGTH + 50))
+        assertEquals(Item.MAX_TEXT_LENGTH, list.all.single().text.length)
+        // Dezelfde lange tekst nog eens wordt herkend als hetzelfde item.
+        assertEquals(ItemList.AddResult.ALREADY_ON_LIST, list.add("a".repeat(Item.MAX_TEXT_LENGTH + 50)))
+    }
+
+    @Test
+    fun longQuantityIsClippedToMaximum() {
+        val list = ItemList()
+        list.add("Kwark")
+        val id = list.all.single().id
+        list.setQuantity(id, "1".repeat(Item.MAX_QUANTITY_LENGTH + 5))
+        val item = list.all.single()
+        assertEquals(Item.MAX_QUANTITY_LENGTH, item.quantity!!.length)
+        assertEquals(item.quantity, item.recentQuantities.single())
+    }
+
+    @Test
+    fun clippingDoesNotSplitEmojiOrLeaveTrailingSpace() {
+        assertEquals("ab", clip("ab\uD83E\uDD55", 3)) // 🥕 is twee tekens; de helft valt weg
+        assertEquals("ab", clip("  ab cd", 3))
+        assertEquals("kaas", clip("  kaas  ", 20))
+    }
 }

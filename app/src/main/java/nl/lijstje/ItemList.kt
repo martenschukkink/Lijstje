@@ -25,8 +25,25 @@ data class Item(
 
     companion object {
         const val MAX_RECENT = 3
+
+        // Moeten gelijk blijven aan de maxima in firestore.rules: een te lang veld laat Firestore
+        // de hele batch weigeren, waardoor ook andere wijzigingen niet meer synchroniseren.
+        const val MAX_TEXT_LENGTH = 100
+        const val MAX_QUANTITY_LENGTH = 20
+
         fun newId(): String = UUID.randomUUID().toString()
     }
+}
+
+/** Haalt witruimte weg en kapt af op [max] tekens, zonder een emoji (surrogaatpaar) te splitsen. */
+fun clip(raw: String, max: Int): String {
+    var s = raw.trim()
+    if (s.length > max) {
+        s = s.take(max)
+        if (s.last().isHighSurrogate()) s = s.dropLast(1)
+        s = s.trimEnd()
+    }
+    return s
 }
 
 /** Een kaal getal wordt "2×", andere tekst ("500 g") blijft zoals hij is. */
@@ -63,7 +80,7 @@ class ItemList(initial: List<Item> = emptyList()) {
      * - Bestaat het niet: nieuw item bovenaan.
      */
     fun add(rawText: String): AddResult {
-        val text = rawText.trim()
+        val text = clip(rawText, Item.MAX_TEXT_LENGTH)
         if (text.isEmpty()) return AddResult.EMPTY
         val index = items.indexOfFirst { it.text.equals(text, ignoreCase = true) }
         if (index >= 0) {
@@ -78,13 +95,16 @@ class ItemList(initial: List<Item> = emptyList()) {
     }
 
     /** Het item met deze tekst (hoofdletters maken niet uit), of null. */
-    fun find(rawText: String): Item? = items.firstOrNull { it.text.equals(rawText.trim(), ignoreCase = true) }
+    fun find(rawText: String): Item? {
+        val text = clip(rawText, Item.MAX_TEXT_LENGTH)
+        return items.firstOrNull { it.text.equals(text, ignoreCase = true) }
+    }
 
     /** Zet of wist (bij lege tekst of null) de hoeveelheid van een item. */
     fun setQuantity(id: String, quantity: String?) {
         val index = items.indexOfFirst { it.id == id }
         if (index < 0) return
-        val q = quantity?.trim()?.ifEmpty { null }
+        val q = quantity?.let { clip(it, Item.MAX_QUANTITY_LENGTH) }?.ifEmpty { null }
         val item = items[index]
         val recent = if (q == null) item.recentQuantities
         else (listOf(q) + item.recentQuantities.filterNot { it.equals(q, ignoreCase = true) }).take(Item.MAX_RECENT)

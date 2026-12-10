@@ -6,6 +6,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputFilter
 import java.time.LocalDate
 import java.time.ZoneId
 import android.view.View
@@ -73,6 +74,8 @@ class MainActivity : AppCompatActivity() {
 
         suggestions = ArrayAdapter(this, android.R.layout.simple_list_item_1, mutableListOf())
         binding.input.setAdapter(suggestions)
+        binding.input.filters = arrayOf(InputFilter.LengthFilter(Item.MAX_TEXT_LENGTH))
+        binding.quantityBarInput.filters = arrayOf(InputFilter.LengthFilter(Item.MAX_QUANTITY_LENGTH))
         binding.input.threshold = 1
         binding.input.setOnItemClickListener { parent, _, position, _ ->
             addText(parent.getItemAtPosition(position) as String)
