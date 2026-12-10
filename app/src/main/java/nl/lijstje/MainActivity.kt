@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.content.Intent
 import android.os.Bundle
 import java.time.LocalDate
 import java.time.ZoneId
@@ -21,8 +22,10 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import nl.lijstje.databinding.ActivityMainBinding
+import nl.lijstje.databinding.DialogShareBinding
 
 class MainActivity : AppCompatActivity() {
 
@@ -32,7 +35,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ItemAdapter
     private lateinit var touchHelper: ItemTouchHelper
     private lateinit var suggestions: ArrayAdapter<String>
-    private var quantityFor: Long? = null
+    private var quantityFor: String? = null
+
+    /** Synchronisatie met een gedeeld lijstje; null als Firebase niet is ingesteld. */
+    private var sync: ListSync? = null
+    /** De stand die de server (voor zover bekend) heeft; wijzigingen daarop worden verstuurd. */
+    private var synced: Map<String, Item> = emptyMap()
+    /** Tijdens slepen wachten wijzigingen van anderen tot je loslaat. */
+    private var dragging = false
+    private var pendingRemote: List<Item>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +59,11 @@ class MainActivity : AppCompatActivity() {
 
         storage = Storage(this)
         list = storage.load()
+        synced = snapshot()
+        if (ListSync.isAvailable(this)) {
+            sync = ListSync(::onRemoteChange).also { s -> storage.listCode?.let(s::connect) }
+        }
+        binding.share.setOnClickListener { showShareDialog() }
 
         adapter = ItemAdapter(onStartDrag = { touchHelper.startDrag(it) }, onClick = ::askQuantity)
         binding.recycler.layoutManager = LinearLayoutManager(this)
@@ -78,6 +94,7 @@ class MainActivity : AppCompatActivity() {
             applyQuantity(binding.quantityBarInput.text?.toString())
         }
 
+        updateShareIcon()
         refresh()
     }
 
@@ -146,7 +163,112 @@ class MainActivity : AppCompatActivity() {
 
     private fun changed() {
         storage.save(list)
+        val now = snapshot()
+        sync?.push(synced, now)
+        synced = now
         refresh()
+    }
+
+    private fun snapshot(): Map<String, Item> = list.all.associateBy { it.id }
+
+    /** De server heeft een nieuwe versie (van een ander, of de bevestiging van onze eigen wijziging). */
+    private fun onRemoteChange(items: List<Item>) {
+        if (dragging) {
+            pendingRemote = items
+            return
+        }
+        list.replaceAll(items)
+        synced = snapshot()
+        storage.save(list)
+        refresh()
+    }
+
+    // ---- Delen ----
+
+    private fun showShareDialog() {
+        val sync = sync
+        if (sync == null) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.share_title)
+                .setMessage(R.string.share_not_configured)
+                .setPositiveButton(R.string.close, null)
+                .show()
+            return
+        }
+        val view = DialogShareBinding.inflate(layoutInflater)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.share_title)
+            .setView(view.root)
+            .setPositiveButton(R.string.close, null)
+            .create()
+
+        fun showState() {
+            val code = sync.code
+            view.sectionShared.visibility = if (code != null) View.VISIBLE else View.GONE
+            view.sectionNotShared.visibility = if (code == null) View.VISIBLE else View.GONE
+            if (code != null) view.code.text = ListSync.format(code)
+        }
+
+        view.startButton.setOnClickListener {
+            view.startButton.isEnabled = false
+            sync.create(list.all) { code ->
+                view.startButton.isEnabled = true
+                if (code == null) {
+                    Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
+                } else {
+                    storage.listCode = code
+                    sync.connect(code)
+                    synced = snapshot()
+                    updateShareIcon()
+                    showState()
+                }
+            }
+        }
+        view.joinButton.setOnClickListener {
+            val code = ListSync.normalize(view.joinInput.text?.toString().orEmpty())
+            if (code == null) {
+                view.joinLayout.error = getString(R.string.join_invalid)
+                return@setOnClickListener
+            }
+            view.joinLayout.error = null
+            view.joinButton.isEnabled = false
+            sync.exists(code) { exists ->
+                view.joinButton.isEnabled = true
+                when (exists) {
+                    true -> {
+                        storage.listCode = code
+                        sync.connect(code) // de lijst wordt vervangen zodra de server antwoordt
+                        updateShareIcon()
+                        dialog.dismiss()
+                        Toast.makeText(this, getString(R.string.joined, ListSync.format(code)), Toast.LENGTH_LONG).show()
+                    }
+                    false -> view.joinLayout.error = getString(R.string.join_not_found)
+                    null -> view.joinLayout.error = getString(R.string.no_connection)
+                }
+            }
+        }
+        view.sendButton.setOnClickListener {
+            val code = sync.code ?: return@setOnClickListener
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, getString(R.string.share_message, ListSync.format(code)))
+            startActivity(Intent.createChooser(send, getString(R.string.share_send)))
+        }
+        view.stopButton.setOnClickListener {
+            storage.listCode = null
+            sync.disconnect()
+            updateShareIcon()
+            showState()
+        }
+
+        showState()
+        dialog.show()
+    }
+
+    private fun updateShareIcon() {
+        val shared = sync?.code != null
+        binding.share.setImageResource(if (shared) R.drawable.ic_group else R.drawable.ic_person_add)
+        binding.share.contentDescription = getString(if (shared) R.string.shared else R.string.share_title)
     }
 
     /** "9 items", of tijdens het boodschappen doen: "6 te gaan · 3 afgevinkt" met een balkje. */
@@ -221,6 +343,7 @@ class MainActivity : AppCompatActivity() {
         override fun onSelectedChanged(vh: RecyclerView.ViewHolder?, actionState: Int) {
             super.onSelectedChanged(vh, actionState)
             if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && vh != null) {
+                dragging = true
                 vh.itemView.animate().scaleX(1.03f).scaleY(1.03f).translationZ(liftZ).setDuration(150).start()
             }
         }
@@ -230,10 +353,16 @@ class MainActivity : AppCompatActivity() {
             vh.itemView.animate().scaleX(1f).scaleY(1f).translationZ(0f).setDuration(150).start()
             if (dragFrom != -1 && dragTo != -1 && dragFrom != dragTo) {
                 list.moveVisible(dragFrom, dragTo)
-                storage.save(list)
+                changed()
+                // Na onze eigen wijziging stuurt de server toch een nieuwere versie; de oude mag weg.
+                pendingRemote = null
             }
             dragFrom = -1
             dragTo = -1
+            if (dragging) {
+                dragging = false
+                pendingRemote?.let { pendingRemote = null; onRemoteChange(it) }
+            }
         }
 
         override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {

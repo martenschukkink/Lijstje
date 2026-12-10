@@ -38,7 +38,9 @@ class ItemAdapter(
     }
 
     override fun getItemCount() = items.size
-    override fun getItemId(position: Int) = items[position].id
+    // Stabiele, numerieke id per item-id (nodig voor RecyclerView-animaties).
+    override fun getItemId(position: Int) = stableIds.getOrPut(items[position].id) { stableIds.size.toLong() }
+    private val stableIds = HashMap<String, Long>()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
         Holder(ItemRowBinding.inflate(LayoutInflater.from(parent.context), parent, false))
@@ -51,7 +53,7 @@ class ItemAdapter(
         holder.binding.quantity.visibility = if (item.quantity != null) View.VISIBLE else View.GONE
         holder.binding.quantity.text = item.quantity?.let { formatQuantity(it) }
         holder.binding.root.setOnClickListener { onClick(item) }
-        val (bg, fg) = BADGE_COLORS[Math.floorMod(item.id, BADGE_COLORS.size.toLong()).toInt()]
+        val (bg, fg) = BADGE_COLORS[Math.floorMod(item.id.hashCode(), BADGE_COLORS.size)]
         holder.binding.badge.text = initial(item.text)
         holder.binding.badge.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, bg))
         holder.binding.badge.setTextColor(ContextCompat.getColor(context, fg))

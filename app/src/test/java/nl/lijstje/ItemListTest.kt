@@ -130,4 +130,57 @@ class ItemListTest {
         list.setQuantity(id, null)
         assertEquals(listOf("4", "3", "1"), list.find("kwark")?.recentQuantities)
     }
+
+    @Test
+    fun orderIsIncreasingAndOnlyTheMovedItemChanges() {
+        val list = lijst("a", "x", "b", "c")
+        list.checkOff(list.id("x"))
+        val before = list.all.associateBy { it.id }
+        list.moveVisible(0, 2) // a onder c
+        assertEquals(listOf("(x)", "b", "c", "a"), list.texts())
+        val orders = list.all.map { it.order }
+        assertEquals(orders.sorted(), orders)
+        val changed = list.all.filter { before[it.id] != it }.map { it.text }
+        assertEquals(listOf("a"), changed)
+    }
+
+    @Test
+    fun addingAtTopOnlyAddsOneItemAndKeepsOrder() {
+        val list = lijst("brood", "kaas")
+        val before = list.all.associateBy { it.id }
+        list.add("melk")
+        val changed = list.all.filter { before[it.id] != it }.map { it.text }
+        assertEquals(listOf("melk"), changed)
+        assertEquals(listOf("melk", "brood", "kaas"), list.texts())
+        assertEquals(list.all.map { it.order }.sorted(), list.all.map { it.order })
+    }
+
+    @Test
+    fun replaceAllSortsByOrder() {
+        val list = ItemList()
+        list.replaceAll(listOf(Item("2", "kaas", order = 2.0), Item("1", "brood", order = 1.0)))
+        assertEquals(listOf("brood", "kaas"), list.texts())
+    }
+
+    @Test
+    fun manyInsertsAtSamePlaceStayOrdered() {
+        val list = lijst("a", "b")
+        repeat(100) { i ->
+            list.add("n$i")
+            list.moveVisible(0, 1) // telkens tussen de eerste twee in
+        }
+        val orders = list.all.map { it.order }
+        assertEquals(orders.sorted(), orders)
+        assertEquals(orders.size, orders.toSet().size)
+    }
+
+    @Test
+    fun shareCodesAreNormalizedAndFormatted() {
+        assertEquals("ABCDEFGH", ListSync.normalize(" abcd-efgh "))
+        assertEquals(null, ListSync.normalize("ABC"))
+        assertEquals(null, ListSync.normalize("ABCDEFG0")) // 0 komt niet voor in codes
+        assertEquals("ABCD-EFGH", ListSync.format("ABCDEFGH"))
+        val code = ListSync.newCode()
+        assertEquals(code, ListSync.normalize(code))
+    }
 }

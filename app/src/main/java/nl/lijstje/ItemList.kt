@@ -1,15 +1,21 @@
 package nl.lijstje
 
+import java.util.UUID
+
 /**
  * Eén regel op de lijst. Afgevinkte items behouden hun plek in de volgorde.
+ * [id] is uniek over alle toestellen (UUID), zodat gedeelde lijstjes niet botsen.
+ * [order] bepaalt de volgorde (oplopend). Bij verplaatsen krijgt alleen het verplaatste item
+ * een nieuw getal (tussen zijn buren in), zodat bij synchroniseren alleen dat item verandert.
  * [quantity] is vrije tekst ("2", "500 g") of null als er geen hoeveelheid is.
  * [recentQuantities] zijn de laatste (max. [MAX_RECENT]) verschillende hoeveelheden, nieuwste eerst.
  * Ze blijven bewaard als suggestie; de nieuwste is de standaard bij terughalen.
  * [checkedOffAt] is het moment van afvinken (epoch-millis), voor de voortgang van vandaag.
  */
 data class Item(
-    val id: Long,
+    val id: String,
     val text: String,
+    val order: Double = 0.0,
     val checkedOff: Boolean = false,
     val quantity: String? = null,
     val recentQuantities: List<String> = listOfNotNull(quantity),
@@ -19,6 +25,7 @@ data class Item(
 
     companion object {
         const val MAX_RECENT = 3
+        fun newId(): String = UUID.randomUUID().toString()
     }
 }
 
@@ -31,7 +38,7 @@ fun formatQuantity(q: String) = if (q.matches(Regex("""\d+([.,]\d+)?"""))) "$q×
  */
 class ItemList(initial: List<Item> = emptyList()) {
 
-    private val items = initial.toMutableList()
+    private val items = sorted(initial).toMutableList()
 
     val all: List<Item> get() = items.toList()
 
@@ -40,6 +47,12 @@ class ItemList(initial: List<Item> = emptyList()) {
 
     /** Teksten van afgevinkte items, voor de autoaanvulling. */
     val checkedOffTexts: List<String> get() = items.filter { it.checkedOff }.map { it.text }
+
+    /** Vervangt de hele inhoud, bijv. met de versie van de server. */
+    fun replaceAll(newItems: List<Item>) {
+        items.clear()
+        items.addAll(sorted(newItems))
+    }
 
     enum class AddResult { ADDED, RESTORED, ALREADY_ON_LIST, EMPTY }
 
@@ -59,7 +72,8 @@ class ItemList(initial: List<Item> = emptyList()) {
             items[index] = existing.copy(checkedOff = false, checkedOffAt = null, quantity = existing.lastQuantity)
             return AddResult.RESTORED
         }
-        items.add(0, Item(nextId(), text))
+        items.add(0, Item(Item.newId(), text))
+        placeAt(0)
         return AddResult.ADDED
     }
 
@@ -67,7 +81,7 @@ class ItemList(initial: List<Item> = emptyList()) {
     fun find(rawText: String): Item? = items.firstOrNull { it.text.equals(rawText.trim(), ignoreCase = true) }
 
     /** Zet of wist (bij lege tekst of null) de hoeveelheid van een item. */
-    fun setQuantity(id: Long, quantity: String?) {
+    fun setQuantity(id: String, quantity: String?) {
         val index = items.indexOfFirst { it.id == id }
         if (index < 0) return
         val q = quantity?.trim()?.ifEmpty { null }
@@ -77,7 +91,7 @@ class ItemList(initial: List<Item> = emptyList()) {
         items[index] = item.copy(quantity = q, recentQuantities = recent)
     }
 
-    fun checkOff(id: Long, now: Long = System.currentTimeMillis()) {
+    fun checkOff(id: String, now: Long = System.currentTimeMillis()) {
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) items[index] = items[index].copy(checkedOff = true, checkedOffAt = now)
     }
@@ -85,20 +99,22 @@ class ItemList(initial: List<Item> = emptyList()) {
     /** Aantal items dat sinds [since] (epoch-millis) is afgevinkt en nog afgevinkt is. */
     fun checkedOffSince(since: Long): Int = items.count { it.checkedOff && (it.checkedOffAt ?: 0) >= since }
 
-    fun undoCheckOff(id: Long) {
+    fun undoCheckOff(id: String) {
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) items[index] = items[index].copy(checkedOff = false, checkedOffAt = null)
     }
 
     /** Verwijdert definitief; geeft positie en item terug zodat het ongedaan kan worden. */
-    fun delete(id: Long): Pair<Int, Item>? {
+    fun delete(id: String): Pair<Int, Item>? {
         val index = items.indexOfFirst { it.id == id }
         if (index < 0) return null
         return index to items.removeAt(index)
     }
 
     fun restoreDeleted(index: Int, item: Item) {
-        items.add(index.coerceIn(0, items.size), item)
+        val at = index.coerceIn(0, items.size)
+        items.add(at, item)
+        placeAt(at)
     }
 
     /**
@@ -114,14 +130,30 @@ class ItemList(initial: List<Item> = emptyList()) {
         val reordered = visibleNow.toMutableList().apply { removeAt(from); add(to, moving) }
 
         items.remove(moving)
-        if (to > from) {
-            val anchor = reordered[to - 1]
-            items.add(items.indexOf(anchor) + 1, moving)
+        val at = if (to > from) items.indexOf(reordered[to - 1]) + 1 else items.indexOf(reordered[to + 1])
+        items.add(at, moving)
+        placeAt(at)
+    }
+
+    /**
+     * Geeft het item op [index] een [Item.order] tussen zijn buren in. Zit er geen ruimte meer
+     * tussen (na heel vaak op dezelfde plek invoegen), dan wordt alles opnieuw genummerd.
+     */
+    private fun placeAt(index: Int) {
+        val lo = items.getOrNull(index - 1)?.order
+        val hi = items.getOrNull(index + 1)?.order
+        val order = when {
+            lo != null && hi != null -> (lo + hi) / 2
+            lo != null -> lo + 1
+            hi != null -> hi - 1
+            else -> 0.0
+        }
+        if (lo != null && hi != null && !(order > lo && order < hi)) {
+            items.indices.forEach { i -> items[i] = items[i].copy(order = i.toDouble()) }
         } else {
-            val anchor = reordered[to + 1]
-            items.add(items.indexOf(anchor), moving)
+            items[index] = items[index].copy(order = order)
         }
     }
 
-    private fun nextId(): Long = (items.maxOfOrNull { it.id } ?: 0L) + 1
+    private fun sorted(list: List<Item>) = list.sortedWith(compareBy<Item> { it.order }.thenBy { it.id })
 }

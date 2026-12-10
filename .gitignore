@@ -9,3 +9,6 @@ local.properties
 # Ondertekeningssleutel: nooit in git (wel een back-up maken!)
 release.jks
 keystore.properties
+
+# Firebase-configuratie (per project, niet in git)
+app/google-services.json

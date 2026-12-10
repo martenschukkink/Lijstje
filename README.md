@@ -20,6 +20,26 @@ Bovenaan staat hoeveel items er op de lijst staan. Zodra je vandaag iets afvinkt
 
 Hoe de volgorde met afgevinkte items wordt bewaard: sleep je een item naar beneden, dan komt het direct ná het zichtbare item erboven. Sleep je het naar boven, dan komt het direct vóór het zichtbare item eronder. Afgevinkte items daartussen blijven dus op hun plek.
 
+## Lijstje delen
+
+Tik op het poppetje rechtsboven:
+
+- **Lijstje delen** maakt een code (bijv. `ABCD-EFGH`). Met **Code versturen** stuur je die via WhatsApp, mail enz.
+- **Meedoen** met een code die je gekregen hebt. Je eigen lijstje op dat toestel wordt dan vervangen door het gedeelde lijstje.
+- Iedereen met de code ziet en bewerkt hetzelfde lijstje: toevoegen, afvinken, hoeveelheden en de volgorde. Wijzigingen verschijnen meteen bij iedereen. Zonder internet werkt alles gewoon door en wordt later gesynchroniseerd.
+- **Stoppen met delen op dit toestel** ontkoppelt alleen dit toestel; het lijstje blijft op dit toestel staan en de anderen houden het gedeelde lijstje.
+
+### Firebase instellen (eenmalig)
+
+Synchroniseren loopt via [Firebase](https://console.firebase.google.com). Zonder configuratie werkt de app alleen lokaal en zegt het deelscherm dat synchroniseren nog niet is ingesteld.
+
+1. Maak in de [Firebase Console](https://console.firebase.google.com) een project aan (Google Analytics is niet nodig).
+2. **Build → Authentication → Aan de slag → Sign-in method**: zet **Anoniem** aan.
+3. **Build → Firestore Database → Database maken**: kies een locatie in Europa (bijv. `eur3`) en start in **productiemodus**.
+4. Plak bij **Firestore → Regels** de inhoud van [`firestore.rules`](firestore.rules) en publiceer.
+5. **Projectinstellingen → Je apps → Android-app toevoegen** met pakketnaam `nl.lijstje`. Download `google-services.json` en zet het in de map `app/`.
+6. Bouw de app opnieuw.
+
 ## Bouwen
 
 Open de map in **Android Studio**, wacht tot Gradle klaar is met synchroniseren, sluit je telefoon aan (met USB-foutopsporing aan) en druk op ▶ Run.
@@ -61,7 +81,8 @@ Tests voor de lijstlogica:
 ## Opbouw
 
 - `ItemList.kt`: de lijstlogica, zonder Android-code.
-  - `Item`: `text`, `checkedOff` (afgevinkt), `quantity` (huidige hoeveelheid, vrije tekst) en `recentQuantities` (laatste 3 hoeveelheden, nieuwste eerst) en `checkedOffAt` (moment van afvinken, voor de voortgang van vandaag).
+  - `Item`: `id` (UUID, uniek over alle toestellen), `text`, `order` (volgorde; bij verplaatsen krijgt alleen het verplaatste item een nieuw getal tussen zijn buren), `checkedOff` (afgevinkt), `quantity` (huidige hoeveelheid, vrije tekst) en `recentQuantities` (laatste 3 hoeveelheden, nieuwste eerst) en `checkedOffAt` (moment van afvinken, voor de voortgang van vandaag).
   - `ItemList`: `add()`, `checkOff()` / `undoCheckOff()` (afvinken en ongedaan maken), `delete()` / `restoreDeleted()`, `moveVisible()`, `setQuantity()` en `checkedOffSince()` (aantal afgevinkt sinds een moment). `visible` geeft de items op het scherm, `checkedOffTexts` de afgevinkte items voor de suggesties.
-- `Storage.kt`: opslag als JSON (`lijst.json`) in de app-opslag, met per item `id`, `text`, `checkedOff`, `quantity`, `recentQuantities` en `checkedOffAt`.
+- `Storage.kt`: opslag als JSON (`lijst.json`) in de app-opslag, met per item `id`, `text`, `order`, `checkedOff`, `quantity`, `recentQuantities` en `checkedOffAt`. Ook de deelcode van het gedeelde lijstje.
+- `ListSync.kt`: synchroniseren via Firestore. Per lijstje `lists/{code}` met één document per item in `items/{id}`, zodat gelijktijdige wijzigingen aan verschillende items elkaar niet raken. Na elke wijziging gaan alleen de veranderde items naar de server. Inloggen gebeurt anoniem; de code is de sleutel.
 - `MainActivity.kt` / `ItemAdapter.kt`: het scherm, met swipen (rechts = check off, links = verwijderen) en slepen via `ItemTouchHelper`, plus het hoeveelheden-balkje.

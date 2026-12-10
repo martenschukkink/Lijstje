@@ -19,4 +19,25 @@
     <string name="clear">Wissen</string>
     <string name="quantity_ask">%1$s — hoeveel?</string>
     <string name="skip">Overslaan</string>
+
+    <!-- Delen -->
+    <string name="share_title">Lijstje delen</string>
+    <string name="shared">Gedeeld lijstje</string>
+    <string name="share_intro">Deel dit lijstje met anderen. Iedereen met de code ziet en bewerkt hetzelfde lijstje, en wijzigingen verschijnen meteen bij iedereen.</string>
+    <string name="share_start">Lijstje delen</string>
+    <string name="shared_intro">Dit lijstje wordt gedeeld. Stuur de code naar wie mee wil doen:</string>
+    <string name="share_send">Code versturen</string>
+    <string name="share_message">Doe mee met mijn boodschappenlijstje in Lijstje! Tik op het poppetje rechtsboven en vul deze code in: %1$s</string>
+    <string name="share_stop">Stoppen met delen op dit toestel</string>
+    <string name="join_title">Heb je een code gekregen?</string>
+    <string name="join_warning">Je huidige lijstje op dit toestel wordt dan vervangen door het gedeelde lijstje.</string>
+    <string name="join_hint">Code</string>
+    <string name="join">Meedoen</string>
+    <string name="join_invalid">Een code heeft 8 tekens, bijv. ABCD-EFGH</string>
+    <string name="join_not_found">Geen lijstje met deze code gevonden</string>
+    <string name="joined">Je doet mee met lijstje %1$s</string>
+    <string name="no_connection">Geen verbinding, probeer het later opnieuw</string>
+    <string name="share_failed">Delen lukte niet. Controleer je internetverbinding.</string>
+    <string name="share_not_configured">Synchroniseren is nog niet ingesteld in deze versie van de app (het Firebase-configuratiebestand ontbreekt). Zie de README.</string>
+    <string name="close">Sluiten</string>
 </resources>
